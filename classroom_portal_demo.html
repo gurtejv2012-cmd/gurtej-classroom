@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Portal</title>
+<style>
+:root{--navy:#172554;--blue:#3156c9;--bg:#f3f6fc;--ink:#182033;--muted:#68738a;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#172554,#3156c9);color:white;padding:22px 5%;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:21px}header small{opacity:.8}.wrap{max-width:1050px;margin:30px auto;padding:0 18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 28px #1725540c}
+.login{max-width:430px;margin:8vh auto}.hidden{display:none!important}
+h2{margin:0 0 8px}p.sub{color:var(--muted);margin-top:0}
+label{display:block;font-size:13px;font-weight:650;margin:15px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+textarea{min-height:95px;resize:vertical}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e9eefc;color:#2442a0}button.danger{background:#fee2e2;color:#991b1b}
+button:disabled{opacity:.5;cursor:not-allowed}.full{width:100%;margin-top:18px}
+.error{color:#b91c1c;font-size:13px;margin-top:10px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
+.stat{padding:18px;border-radius:13px;background:#f5f7ff;border:1px solid #e4e9fb}.stat strong{display:block;font-size:24px;color:#2442a0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab{background:#e8edf8;color:#334155}.tab.active{background:var(--navy);color:white}
+.class-card,.assignment{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.class-card h3,.assignment h3{margin:0 0 5px}.meta{font-size:12px;color:var(--muted)}
+.assignment p{white-space:pre-wrap}.tag{display:inline-block;background:#eef2ff;color:#3446a3;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:700}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.grade{max-width:115px}.empty{color:var(--muted);padding:18px;text-align:center;background:#f8fafc;border-radius:10px}
+footer{text-align:center;color:#8791a5;font-size:12px;margin:35px 0}
+@media(max-width:560px){header{padding:18px}.panel{padding:18px}.wrap{margin:18px auto}}
+</style>
+</head>
+<body>
+<header><div><h1>Classroom Portal</h1><small>Assignments • Classes • Grades</small></div><div id="headerUser"></div></header>
+<main class="wrap">
+<section id="login" class="panel login">
+<h2>Welcome back</h2><p class="sub">Sign in to your classroom</p>
+<label for="userId">Student / Administrator ID</label><input id="userId" inputmode="numeric" placeholder="Enter your ID">
+<button class="full" onclick="signIn()">Continue</button>
+<div id="loginError" class="error"></div>
+<p class="hint">Demo sign-in uses the IDs set up for this classroom. For privacy, this offline demo does not provide secure passwords or online account verification.</p>
+</section>
+
+<section id="app" class="hidden">
+<div class="topline"><div><h2 id="welcome"></h2><p class="sub" id="roleLine"></p></div><button class="secondary" onclick="signOut()">Sign out</button></div>
+<div class="grid" id="stats"></div>
+<div class="tabs" id="tabs"></div>
+<div id="content"></div>
+</section>
+<footer>Classroom Portal demo • Data is saved in this browser on this device</footer>
+</main>
+<script>
+const people = {
+  "735064": {name:"Gurtej Virk", role:"Administrator"},
+  "482917": {name:"Seena Nagra", role:"Student"}
+};
+const classes = [
+  {id:"BIO-P-204",name:"Biochemistry P",room:"Room 204",teacher:"Gurtej Virk"},
+  {id:"GEO-2A-108",name:"Geometry 2A",room:"Room 108",teacher:"Gurtej Virk"}
+];
+let current=null, activeTab="assignments";
+let assignments=JSON.parse(localStorage.getItem("classroom_assignments")||"[]");
+let grades=JSON.parse(localStorage.getItem("classroom_grades")||"{}");
+function save(){localStorage.setItem("classroom_assignments",JSON.stringify(assignments));localStorage.setItem("classroom_grades",JSON.stringify(grades))}
+function signIn(){
+ const id=document.getElementById("userId").value.trim();
+ if(!people[id]){document.getElementById("loginError").textContent="That ID is not registered in this demo.";return}
+ current={...people[id],id};document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
+ document.getElementById("headerUser").textContent=current.name;document.getElementById("welcome").textContent="Hello, "+current.name;
+ document.getElementById("roleLine").textContent=current.role+" • "+(current.role==="Student"?"Your classes and assignments":"Manage classes, assignments, and grades");
+ activeTab="assignments";render();
+}
+function signOut(){current=null;document.getElementById("app").classList.add("hidden");document.getElementById("login").classList.remove("hidden");document.getElementById("headerUser").textContent="";document.getElementById("userId").value=""}
+function render(){
+ const isAdmin=current.role==="Administrator";
+ document.getElementById("stats").innerHTML=`<div class="stat"><strong>2</strong>Classes</div><div class="stat"><strong>${assignments.length}</strong>Assignments posted</div><div class="stat"><strong>${Object.keys(grades).length}</strong>Grades recorded</div>`;
+ const tabs=isAdmin?[["assignments","Assignments"],["post","Post assignment"],["classes","Classes"],["grades","Grade work"]]:[["assignments","My assignments"],["classes","My classes"],["grades","My grades"]];
+ document.getElementById("tabs").innerHTML=tabs.map(([id,label])=>`<button class="tab ${activeTab===id?'active':''}" onclick="activeTab='${id}';render()">${label}</button>`).join("");
+ const c=document.getElementById("content");
+ if(activeTab==="post"&&isAdmin){c.innerHTML=postForm();return}
+ if(activeTab==="classes"){c.innerHTML=classes.map(x=>`<div class="class-card"><h3>${esc(x.name)}</h3><div class="meta">Class ID: ${esc(x.id)} • ${esc(x.room)} • Teacher: ${esc(x.teacher)}</div></div>`).join("");return}
+ if(activeTab==="grades"){c.innerHTML=renderGrades();return}
+ c.innerHTML=renderAssignments(isAdmin);
+}
+function postForm(){return `<div class="panel"><h2>Post an assignment</h2><label>Assignment title</label><input id="aTitle" placeholder="e.g. Slope practice worksheet"><label>Class</label><select id="aClass">${classes.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select><label>Due date</label><input id="aDue" type="date"><label>Instructions</label><textarea id="aDesc" placeholder="Write the assignment instructions..."></textarea><button class="full" onclick="postAssignment()">Publish assignment</button></div>`}
+function postAssignment(){
+ const title=document.getElementById("aTitle").value.trim(),desc=document.getElementById("aDesc").value.trim();
+ if(!title||!desc){alert("Please add a title and instructions.");return}
+ assignments.unshift({id:Date.now().toString(),title,classId:document.getElementById("aClass").value,due:document.getElementById("aDue").value,desc,created:new Date().toLocaleDateString()});
+ save();activeTab="assignments";render();
+}
+function renderAssignments(isAdmin){
+ if(!assignments.length)return '<div class="empty">No assignments have been posted yet.</div>';
+ return assignments.map(a=>{let cl=classes.find(x=>x.id===a.classId)||classes[0];let grade=grades[a.id];return `<article class="assignment"><div class="row"><div><span class="tag">${esc(cl.name)}</span><h3 style="margin-top:9px">${esc(a.title)}</h3></div>${isAdmin?`<button class="danger" style="flex:0 0 auto" onclick="deleteAssignment('${a.id}')">Delete</button>`:`<span class="tag">${grade?'Graded':'Assigned'}</span>`}</div><div class="meta">Posted ${esc(a.created)}${a.due?' • Due '+esc(a.due):''}</div><p>${esc(a.desc)}</p>${!isAdmin?`<div class="meta">Grade: <b>${grade?esc(grade.score):'Not graded yet'}</b>${grade&&grade.feedback?' • '+esc(grade.feedback):''}</div>`:''}</article>`}).join("");
+}
+function renderGrades(){
+ if(current.role==="Administrator"){
+  if(!assignments.length)return '<div class="empty">Post an assignment before entering grades.</div>';
+  return assignments.map(a=>`<div class="assignment"><h3>${esc(a.title)}</h3><div class="meta">${esc((classes.find(x=>x.id===a.classId)||{}).name||"")}</div><label>Grade for Seena Nagra</label><div class="row"><input class="grade" id="score-${a.id}" placeholder="e.g. 95% " value="${grades[a.id]?esc(grades[a.id].score):''}"><input id="feedback-${a.id}" placeholder="Feedback (optional)" value="${grades[a.id]?esc(grades[a.id].feedback||''):''}"><button onclick="saveGrade('${a.id}')">Save grade</button></div></div>`).join("");
+ }
+ const graded=assignments.filter(a=>grades[a.id]);
+ if(!graded.length)return '<div class="empty">Your grades will appear here after your teacher grades your work.</div>';
+ return graded.map(a=>`<div class="assignment"><h3>${esc(a.title)}</h3><div class="meta">${esc((classes.find(x=>x.id===a.classId)||{}).name||"")}</div><p><b>Grade:</b> ${esc(grades[a.id].score)}</p><p>${esc(grades[a.id].feedback||"No feedback added.")}</p></div>`).join("");
+}
+function saveGrade(id){let score=document.getElementById("score-"+id).value.trim();if(!score){alert("Enter a grade first.");return}grades[id]={score,feedback:document.getElementById("feedback-"+id).value.trim()};save();render()}
+function deleteAssignment(id){if(confirm("Delete this assignment?")){assignments=assignments.filter(a=>a.id!==id);delete grades[id];save();render()}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+</script>
+</body>
+</html>
